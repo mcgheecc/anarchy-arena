@@ -75,7 +75,7 @@ body{font-family:monospace;color:#fff}
  <button id="bSnd" type="button" title="Sound (F3)"><i></i>SOUND<em>ON</em></button>
  <button id="bFs" type="button" title="Fullscreen (F11)"><i></i>FULL<em>SCREEN</em></button>
 </div>
-<div id="rotate"><span>&#8635; ROTATE TO LANDSCAPE</span><span style="font-size:13px;color:#ccc">Anarchy Arena plays sideways, like a real cabinet.</span><span style="font-size:12px;color:#7fe0ff;letter-spacing:1px">VERSION 1.4 &middot; 27 NOV 2026</span></div>
+<div id="rotate"><span>&#8635; ROTATE TO LANDSCAPE</span><span style="font-size:13px;color:#ccc">Anarchy Arena plays sideways, like a real cabinet.</span><span style="font-size:12px;color:#7fe0ff;letter-spacing:1px">VERSION 1.5 &middot; 28 NOV 2026</span></div>
 <script>
 'use strict';
 /* =====================================================================
@@ -157,7 +157,7 @@ const KEYMAP = {
 const BTN = ['lp', 'hp', 'lk', 'hk'];
 const PAD_FIELDS = ['up', 'down', 'left', 'right', 'lp', 'hp', 'lk', 'hk', 'start', 'coin'];
 const TOUCH = { up: 0, down: 0, left: 0, right: 0, lp: 0, hp: 0, lk: 0, hk: 0, start: 0, coin: 0 };
-const GAME_VERSION = '1.4', GAME_BUILD_DATE = '27 NOV 2026';
+const GAME_VERSION = '1.5', GAME_BUILD_DATE = '28 NOV 2026';
 let usingTouch = false;
 const IS_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const IS_STANDALONE = navigator.standalone === true || matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches;
@@ -997,12 +997,17 @@ const ART_SRC = {
 
 // ---------- Sprite system: original pixel art driven by the frame-data engine ----------
 const ART = {};
-const ART_SCALE = { bigdaddy: 0.38, gus: 0.305, mummy: 0.352, ella: 0.30, granny: 0.32 };          // logical px per source px
+const ART_SCALE = { bigdaddy: 0.38, gus: 0.305, mummy: 0.352, ella: 0.30, granny: 0.368 };          // logical px per source px
 // Per-frame size corrections: frames whose overall height includes a raised arm were fitted too small.
 const FRAME_SCALE = { gus_down: 1.35, gus_getup: 1.25, el_down: 1.12, mm_win: 1.16, gus_win: 1.2, el_win: 1.075, bd_win: 1.06, bd_win_b: 1.04,
-  // Granny: these rows of her sprite sheet were drawn smaller than her idle (measured against her hair/head size)
-  gr_win: 1.2, gr_win_b: 1.15, gr_pound_up: 1.2, gr_slam: 1.2, gr_hit: 1.12, gr_hit_recover: 1.16, gr_down: 1.1, gr_headbutt: 1.13, gr_risehb: 1.2, gr_getup: 1.1 };
-const BOX_SCALE = { bigdaddy: 0.38 / 0.35, gus: 0.305 / 0.28, mummy: 1, ella: 1, granny: 1 };  // frame data was authored at the old scale
+  // Granny: her standing/walking frames were drawn ~15% bigger than the rest of her sheet, so her ART_SCALE is raised 15%
+  // and those frames are brought back down; the remaining factors even out individual poses (judged by head size)
+  gr_idle: 0.87, gr_idle_b: 0.87, gr_idle_c: 0.87, gr_walk: 0.87, gr_walk_b: 0.87, gr_walk_c: 0.87, gr_walk_back: 0.87,
+  gr_block: 0.97, gr_cblock: 0.94, gr_crouch_down: 0.94, gr_jump_land: 0.9, gr_hit: 1.13, gr_hit_recover: 1.08,
+  gr_pound_up: 1.04, gr_slam: 1.04, gr_win: 1.04, gr_win_b: 1.08, gr_headbutt: 1.2, gr_risehb: 1.2, gr_getup: 1.09, gr_down: 1.0,
+  gr_grab: 1.09, gr_toss: 1.09, gr_wave: 1.09, gr_wave_wind: 1.09, gr_pound_prep: 1.09, gr_hb_prep: 1.09, gr_jknee: 1.09, gr_jkick: 1.09,
+  gr_airhit: 1.09, gr_lose: 1.09, gr_getup_kneel: 1.09, gr_pound: 1.05, gr_hpunch: 1.05 };
+const BOX_SCALE = { bigdaddy: 0.38 / 0.35, gus: 0.305 / 0.28, mummy: 1, ella: 1, granny: 1.12 };  // frame data was authored at the old scale
 const ART_PREFIX = { bigdaddy: 'bd_', gus: 'gus_', mummy: 'mm_', ella: 'el_', granny: 'gr_' };
 (function loadArt() {
   for (const k in ART_SRC) {
@@ -1026,10 +1031,10 @@ function recolorArt(img, granny) {
       const mx = Math.max(r, g, b), mn = Math.min(r, g, b), dl = mx - mn;
       if (dl < 0.08) continue;
       let h = mx === r ? ((g - b) / dl) % 6 : mx === g ? (b - r) / dl + 2 : (r - g) / dl + 4; h = (h * 60 + 360) % 360;
-      if (granny) { if (h < 6 || h > 46 || dl / mx < 0.66 || mx < 0.35) continue; }   // Granny: only her saturated orange shirt
+      if (granny) { if (h < 10 || h > 44 || dl / mx < 0.76 || mx < 0.42) continue; }   // Granny: only her strongly saturated orange shirt, never skin
       else if (h < 185 || h > 330) continue;                 // only blues / purples / violets
-      const s = dl / mx, v = mx;
-      h = granny ? (h + 160) % 360 : (h + 92) % 360;    // purple denim -> crimson; orange shirt -> teal
+      const s = dl / mx, v = granny ? mx * 0.74 : mx;
+      h = granny ? (292 + (h - 28) * 0.5 + 360) % 360 : (h + 92) % 360;    // purple denim -> crimson; Granny's orange shirt -> deep plum
       const C = v * s, X = C * (1 - Math.abs((h / 60) % 2 - 1)), m = v - C;
       let rr, gg, bb;
       if (h < 60) [rr, gg, bb] = [C, X, 0]; else if (h < 120) [rr, gg, bb] = [X, C, 0]; else if (h < 180) [rr, gg, bb] = [0, C, X];
@@ -1327,7 +1332,7 @@ CHARS.granny = {
   id: 'granny', name: 'GRANNY', full: 'GRANNY "THE ORIGINAL"', from: 'SUNNYSIDE CASINO',
   ai: { proj: 'flush', aa: 'perm', rush: 'pound', sup: 'fullhouse', cmd: ['hp', 'f'], ideal: 82, charge: false }, bars: [4, 2, 4], color: 'silver',
   stats: { walkF: 1.3, walkB: 1.05, jumpV: -6.6, jumpVx: 2.3, grav: 0.32, dashV: 3.6, dashT: 16, bdashV: -3.4, bdashT: 16, hp: 150, stunMax: 58, def: 0.92, pushW: 17, height: 96, flip: false },
-  hurt: { stand: [-17, -92, 34, 92], crouch: [-20, -68, 40, 68], air: [-16, -82, 32, 64] },
+  hurt: { stand: [-15, -82, 30, 82], crouch: [-18, -61, 36, 61], air: [-14, -73, 28, 57] },
   quote: ['I WAS SLAMDANCING BEFORE YOUR DAD WAS BORN.', 'SIT UP STRAIGHT. AND STAY DOWN.', 'NOW WHO WANTS A BISCUIT?'],
   palettes: [
     { proj: ['#ffffff', '#ffe36a', '#ff8a1a', '#c0280a'] },
